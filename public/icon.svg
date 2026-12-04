@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <rect width="180" height="180" rx="40" fill="#09090C" />
+  <circle cx="90" cy="90" r="62" fill="none" stroke="rgba(250,17,79,0.22)" stroke-width="12" />
+  <circle cx="90" cy="90" r="62" fill="none" stroke="#FA114F" stroke-width="12" stroke-linecap="round" stroke-dasharray="389.5" stroke-dashoffset="78" transform="rotate(-90 90 90)" />
+  <circle cx="90" cy="90" r="46" fill="none" stroke="rgba(146,232,42,0.22)" stroke-width="12" />
+  <circle cx="90" cy="90" r="46" fill="none" stroke="#92E82A" stroke-width="12" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="70" transform="rotate(-90 90 90)" />
+  <circle cx="90" cy="90" r="30" fill="none" stroke="rgba(0,217,245,0.22)" stroke-width="12" />
+  <circle cx="90" cy="90" r="30" fill="none" stroke="#00D9F5" stroke-width="12" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="35" transform="rotate(-90 90 90)" />
+</svg>
