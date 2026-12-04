@@ -1,3 +1,12 @@
 name = "kai-carb-cycle"
-pages_build_output_dir = "dist"
-compatibility_date = "2026-01-01"
+compatibility_date = "2026-12-04"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
