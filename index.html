@@ -7,6 +7,7 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#050507" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
       name="apple-mobile-web-app-status-bar-style"
@@ -17,9 +18,88 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <title>碳循环代谢舱 — 凯圣王健身与营养计算平台</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: #050507;
+        color: #f5f5f7;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+      }
+      #boot-fallback {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+        gap: 12px;
+      }
+      .boot-spinner {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 3px solid rgba(255, 255, 255, 0.14);
+        border-top-color: #92e82a;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+    <script>
+      window.__KAI_MOUNTED__ = false;
+      window.addEventListener('error', function (ev) {
+        if (window.__KAI_MOUNTED__) return;
+        var tip = document.getElementById('boot-status');
+        if (tip) {
+          tip.textContent = '页面脚本加载异常：' + (ev.message || '请刷新重试');
+          tip.style.color = '#ff9f0a';
+        }
+      });
+      window.addEventListener('unhandledrejection', function (ev) {
+        if (window.__KAI_MOUNTED__) return;
+        var tip = document.getElementById('boot-status');
+        if (tip) {
+          tip.textContent = '资源加载受阻：' + ((ev.reason && ev.reason.message) || '请检查网络连接');
+          tip.style.color = '#ff9f0a';
+        }
+      });
+      setTimeout(function () {
+        if (window.__KAI_MOUNTED__) return;
+        var tip = document.getElementById('boot-status');
+        var retry = document.getElementById('boot-retry');
+        if (tip) {
+          tip.textContent = '连接超时：若你添加到桌面的是局域网地址或当前网络无法直连 Cloudflare，请切换到可访问的公网域名或检查 Wi-Fi / 代理';
+          tip.style.color = '#ff9f0a';
+        }
+        if (retry) retry.style.display = 'inline-block';
+      }, 5000);
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-fallback">
+        <div class="boot-spinner" aria-hidden="true"></div>
+        <div style="font-size: 16px; font-weight: 700;">碳循环代谢舱</div>
+        <div id="boot-status" style="font-size: 13px; color: #98989d; max-width: 300px; line-height: 1.55;">
+          正在加载计算引擎...
+        </div>
+        <button
+          id="boot-retry"
+          type="button"
+          onclick="window.location.reload()"
+          style="display: none; margin-top: 6px; padding: 9px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: #1c1c22; color: #f5f5f7; font-size: 13px; font-weight: 600;"
+        >
+          重新加载
+        </button>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

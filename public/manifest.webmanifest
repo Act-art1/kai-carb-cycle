@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "碳循环代谢舱",
   "short_name": "碳循环",
   "description": "凯圣王科学碳循环算法与 Apple Watch 风格代谢营养仪表盘",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#050507",
   "theme_color": "#050507",

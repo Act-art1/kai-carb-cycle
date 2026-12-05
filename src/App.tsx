@@ -162,8 +162,12 @@ export function App() {
     const mq = window.matchMedia('(max-width: 820px)')
     const sync = () => setIsMobileViewport(mq.matches)
     sync()
-    mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync)
+      return () => mq.removeEventListener('change', sync)
+    }
+    mq.addListener(sync)
+    return () => mq.removeListener(sync)
   }, [])
 
   // 全局 Cmd+K / Ctrl+K 打开命令面板
