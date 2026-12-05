@@ -1,6 +1,5 @@
 import {
   ArrowCounterClockwise,
-  CalendarBlank,
   CheckSquare,
   DotsThree,
   DotsSixVertical,
@@ -108,39 +107,50 @@ export function WeeklySchedule({
   }
 
   return (
-    <SpotlightCard as="section" ariaLabel="7天碳循环排期与代谢对比">
-      <div className="card-header">
+    <SpotlightCard as="section" ariaLabel="7天碳循环排期与趋势">
+      <div className="ios-section-head">
         <div>
-          <h2 className="card-title">
-            <CalendarBlank size={18} color="#92E82A" weight="duotone" />
-            7 天碳循环节奏排期
-          </h2>
-          <p className="card-subtitle">
-            {method === 'kaishengwang'
-              ? `当前分布：${summary.highDays} 高碳 / ${summary.mediumDays} 中碳 / ${summary.lowDays} 低碳（支持拖拽调换或右键菜单）`
-              : `谭成义极速模式：${summary.highDays} 极高碳 / ${
-                  summary.lowDays + summary.mediumDays
-                } 极低碳（支持拖拽调换）`}
-          </p>
+          <h2 className="ios-section-title">本周碳循环</h2>
+          <div className="weekly-count-pills tabular">
+            {method === 'kaishengwang' ? (
+              <>
+                <span style={{ color: '#92E82A' }}>{summary.highDays} 高碳</span>
+                <span style={{ color: '#00D9F5' }}>{summary.mediumDays} 中碳</span>
+                <span style={{ color: '#FF9F0A' }}>{summary.lowDays} 低碳</span>
+              </>
+            ) : (
+              <>
+                <span style={{ color: '#92E82A' }}>{summary.highDays} 极高碳</span>
+                <span style={{ color: '#FF9F0A' }}>
+                  {summary.lowDays + summary.mediumDays} 极低碳
+                </span>
+              </>
+            )}
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button
             type="button"
             className={`btn-ghost-pill ${batchMode ? 'is-active' : ''}`}
             onClick={onToggleBatchMode}
           >
-            {batchMode ? <CheckSquare size={15} color="#00D9F5" /> : <Square size={15} />}
-            {batchMode ? '退出多选' : '批量排期'}
+            {batchMode ? <CheckSquare size={14} color="#00D9F5" /> : <Square size={14} />}
+            {batchMode ? '完成' : '批量'}
           </button>
-          <button type="button" className="btn-ghost-pill" onClick={onResetPattern}>
-            <ArrowCounterClockwise size={15} />
-            恢复排布
+          <button
+            type="button"
+            className="btn-ghost-pill"
+            onClick={onResetPattern}
+            aria-label="恢复推荐排布"
+          >
+            <ArrowCounterClockwise size={14} />
+            重置
           </button>
         </div>
       </div>
 
-      {/* #16 横向画廊滚动吸附 + #21 拖拽排序 + #24 多选 + #11 右键菜单 */}
+      {/* 7 天迷你三环日历卡片 */}
       <div className="week-strip">
         {days.map((day) => {
           const isSelected = day.dayIndex === selectedDayIndex
@@ -204,7 +214,7 @@ export function WeeklySchedule({
               }}
             >
               <div className="day-pill-top">
-                <span className="day-pill-drag" title="拖拽可与其它天互换">
+                <span className="day-pill-drag" title="拖拽互换日期">
                   {batchMode ? (
                     isBatchChecked ? (
                       <CheckSquare size={14} color="#92E82A" weight="fill" />
@@ -212,7 +222,7 @@ export function WeeklySchedule({
                       <Square size={14} color="#636366" />
                     )
                   ) : (
-                    <DotsSixVertical size={13} color="#636366" />
+                    <DotsSixVertical size={12} color="#636366" />
                   )}
                 </span>
                 <span className="day-pill-name">{day.dayLabel}</span>
@@ -258,7 +268,7 @@ export function WeeklySchedule({
                 ]}
               />
 
-              <span className="day-pill-kcal tabular">{day.calories} kcal</span>
+              <span className="day-pill-kcal tabular">{day.calories}</span>
               <span className="tabular" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                 碳 {day.carbsG}g
               </span>
@@ -280,7 +290,7 @@ export function WeeklySchedule({
         })}
       </div>
 
-      {/* #24 多选批处理浮动栏 */}
+      {/* 批量操作条 */}
       <AnimatePresence>
         {batchMode && (
           <motion.div
@@ -334,7 +344,7 @@ export function WeeklySchedule({
         )}
       </AnimatePresence>
 
-      {/* #11 上下文菜单 */}
+      {/* 上下文菜单 */}
       <AnimatePresence>
         {contextMenu && (
           <motion.div
@@ -358,7 +368,7 @@ export function WeeklySchedule({
                 setContextMenu(null)
               }}
             >
-              查看当日环与四餐食谱
+              查看当日环与食谱
             </button>
             <button
               type="button"
@@ -396,38 +406,28 @@ export function WeeklySchedule({
         )}
       </AnimatePresence>
 
-      {/* 7 天宏观热量堆叠柱状图 + TDEE 基准虚线 */}
-      <div className="chart-container">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 8,
-            marginBottom: 8,
-          }}
-        >
-          <span style={{ fontSize: 13, fontWeight: 600 }}>
-            周能量波动与 TDEE 缺口对比（周总碳水 <AnimatedNumber value={summary.totalCarbsG} />g / 周均{' '}
-            <AnimatedNumber value={summary.avgCalories} /> kcal）
-          </span>
-          <div className="decompose-legend">
-            <span>
-              <span className="legend-dot" style={{ background: '#92E82A' }} />碳水热量
-            </span>
-            <span>
-              <span className="legend-dot" style={{ background: '#00D9F5' }} />蛋白热量
-            </span>
-            <span>
-              <span className="legend-dot" style={{ background: '#FF9F0A' }} />脂肪热量
-            </span>
+      {/* Apple Health 极简周能量趋势卡 */}
+      <div className="fitness-chart-card">
+        <div className="fitness-chart-top">
+          <div>
+            <span className="fitness-tile-kicker">周均摄入</span>
+            <div className="fitness-tile-big tabular" style={{ color: '#FF375F' }}>
+              <AnimatedNumber value={summary.avgCalories} />
+              <small style={{ color: 'var(--text-secondary)', fontSize: 12 }}> 千卡/天</small>
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <span className="fitness-tile-kicker">周总碳水</span>
+            <div className="fitness-tile-big tabular" style={{ color: '#92E82A' }}>
+              <AnimatedNumber value={summary.totalCarbsG} />
+              <small style={{ color: 'var(--text-secondary)', fontSize: 12 }}> 克</small>
+            </div>
           </div>
         </div>
 
         <div className="chart-bars-area">
           <div className="tdee-line" style={{ bottom: `${tdeeLineBottomPct}%` }}>
-            <span className="tdee-line-tag tabular">TDEE {tdee} kcal</span>
+            <span className="tdee-line-tag tabular">TDEE {tdee}</span>
           </div>
 
           {days.map((day) => {
@@ -443,7 +443,7 @@ export function WeeklySchedule({
                 className="chart-col"
                 onClick={() => onSelectDay(day.dayIndex)}
               >
-                <span className="tabular" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                <span className="tabular" style={{ fontSize: 10.5, color: 'var(--text-secondary)' }}>
                   {day.calories}
                 </span>
                 <motion.div
@@ -452,7 +452,7 @@ export function WeeklySchedule({
                   animate={{ height: `${Math.max(12, totalHeightPct)}%` }}
                   transition={{ type: 'spring', stiffness: 260, damping: 28 }}
                   style={{
-                    outline: isSelected ? '1.5px solid rgba(255,255,255,0.72)' : 'none',
+                    outline: isSelected ? '1.5px solid rgba(255,255,255,0.75)' : 'none',
                   }}
                 >
                   <div style={{ height: `${fatShare}%`, background: '#FF9F0A' }} />
@@ -466,15 +466,27 @@ export function WeeklySchedule({
                     fontWeight: isSelected ? 700 : 500,
                   }}
                 >
-                  {day.dayLabel}
+                  {day.shortLabel}
                 </span>
               </div>
             )
           })}
         </div>
+
+        <div className="decompose-legend" style={{ marginTop: 10 }}>
+          <span>
+            <span className="legend-dot" style={{ background: '#92E82A' }} />碳水
+          </span>
+          <span>
+            <span className="legend-dot" style={{ background: '#00D9F5' }} />蛋白
+          </span>
+          <span>
+            <span className="legend-dot" style={{ background: '#FF9F0A' }} />脂肪
+          </span>
+        </div>
       </div>
 
-      {/* #13 高碳日 vs 低碳日代谢对比滑块 */}
+      {/* 高碳 vs 低碳对比滑块 */}
       <CarbComparisonSlider
         highDay={highDaySample}
         lowDay={lowDaySample}

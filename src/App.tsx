@@ -726,6 +726,9 @@ export function App() {
 
                 {mobileTab === 'meals' && (
                   <MealPlanSection
+                    days={result.days}
+                    selectedDayIndex={selectedDayIndex}
+                    onSelectDay={setSelectedDayIndex}
                     selectedDay={selectedDay}
                     mealResult={mealResult}
                     selections={mealSelections}
@@ -863,6 +866,9 @@ export function App() {
                 />
 
                 <MealPlanSection
+                  days={result.days}
+                  selectedDayIndex={selectedDayIndex}
+                  onSelectDay={setSelectedDayIndex}
                   selectedDay={selectedDay}
                   mealResult={mealResult}
                   selections={mealSelections}

@@ -40,14 +40,12 @@ export function ProfilePanel({ profile, metrics, onChange }: ProfilePanelProps) 
 
   return (
     <SpotlightCard as="aside" className="sidebar-sticky" ariaLabel="身体参数与策略面板">
-      <div className="card-header">
+      <div className="ios-section-head">
         <div>
-          <h2 className="card-title">
-            <User size={18} color="#00D9F5" weight="duotone" />
-            身体参数与策略
-          </h2>
-          <p className="card-subtitle">左右拨动精密刻度尺即可实时校准数据</p>
+          <h2 className="ios-section-title">身体参数</h2>
+          <span className="ios-section-meta">拨动刻度尺实时校准代谢</span>
         </div>
+        <User size={18} color="#00D9F5" weight="duotone" />
       </div>
 
       {/* 性别 */}

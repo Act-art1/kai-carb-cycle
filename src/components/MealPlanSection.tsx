@@ -3,7 +3,6 @@ import {
   CaretDown,
   CheckCircle,
   Circle,
-  ForkKnife,
 } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
@@ -17,6 +16,9 @@ import type {
 import { AnimatedNumber, SpotlightCard } from './interactions/MotionPrimitives'
 
 interface MealPlanSectionProps {
+  days?: DayPlan[]
+  selectedDayIndex?: number
+  onSelectDay?: (dayIndex: number) => void
   selectedDay: DayPlan
   mealResult: DailyMealPlanResult
   selections: Record<string, MealFoodSelection>
@@ -33,35 +35,34 @@ interface MealPlanSectionProps {
 const KAI_PRACTICAL_TIPS = [
   {
     id: 'net-carbs',
-    title: '1. 算的是纯碳水，不是米饭重',
-    summary: '100g 熟米饭仅含约 25.6g 碳水',
+    title: '算的是纯碳水，不是主食重量',
     detail:
-      '很多新手把“每日 200g 碳水”当成吃 200g 米饭。实际上 100g 熟大米饭只有约 25.6g 碳水、100g 熟红薯约 23.1g。本页面已经按《中国食物成分表第6版》直接反算出了真实称重克数，照着厨房秤称量即可。',
+      '100g 熟大米饭约含 25.6g 碳水、100g 熟红薯约 23.1g。上方克数已按《中国食物成分表第6版》折算为真实称重克数。',
   },
   {
     id: 'clean-high',
-    title: '2. 高碳日不是放纵欺骗餐',
-    summary: '高碳日必须同步严格压低油脂',
+    title: '高碳日不是放纵欺骗餐',
     detail:
-      '凯圣王体系强调高碳日依然是干净饮食（Clean Diet）。高碳水应该来自糙米、红薯、燕麦、全麦面包等优质碳水，如果去吃炸鸡火锅奶茶，就会出现“高碳 + 高脂”热量彻底失控。',
+      '高碳日依然需要干净饮食（糙米、红薯、燕麦、全麦面包）并严格压低油脂，切忌炸鸡奶茶造成碳脂同时爆表。',
   },
   {
     id: 'electrolyte',
-    title: '3. 低碳日补水与电解质',
-    summary: '每天多喝 400ml 水，蔬菜保留正常盐分',
+    title: '低碳日多补水与保留菜盐',
     detail:
-      '低碳日肝糖原和肌糖原排空会带走 3 倍水分与钠钾，容易引发口渴、乏力和头晕。低碳日请把饮水量提高到标准以上，并在绿叶菜里正常放盐，不要彻底无盐水煮。',
+      '低碳日糖原排空会带走水分与电解质，请额外多喝 400ml 水，绿叶菜正常放盐，防止乏力和头晕。',
   },
   {
     id: 'refeed',
-    title: '4. 平台期代谢重启策略',
-    summary: '连续 3~5 天停滞可临时重启高碳日',
+    title: '平台期代谢重启策略',
     detail:
-      '如果严格执行 2 周后体重毫无波动且训练力量明显下滑、手脚冰凉，可以把下一个低碳日直接替换为一次重启高碳日（碳水 ×1.5 倍，脂肪压低），次日再回到正常循环。',
+      '连续 3~5 天体重停滞且力量下滑，可临时将下一个低碳日替换为重启高碳日（碳水 ×1.5 倍、低脂）。',
   },
 ]
 
 export function MealPlanSection({
+  days,
+  selectedDayIndex,
+  onSelectDay,
   selectedDay,
   mealResult,
   selections,
@@ -74,7 +75,7 @@ export function MealPlanSection({
     mealId: string
     food: FoodItem
   } | null>(null)
-  const [expandedTipId, setExpandedTipId] = useState<string | null>('net-carbs')
+  const [expandedTipId, setExpandedTipId] = useState<string | null>(null)
 
   const completedMeals = mealResult.meals.filter((m) =>
     checkedMealIds.includes(m.mealId)
@@ -91,41 +92,84 @@ export function MealPlanSection({
   const calDiff = mealResult.totalActualCalories - selectedDay.calories
   const diffLabel =
     Math.abs(calDiff) <= 35
-      ? '精准吻合目标'
+      ? '吻合目标'
       : calDiff > 0
-      ? `比目标高 +${calDiff} kcal`
-      : `比目标低 ${calDiff} kcal`
+      ? `高 +${calDiff}`
+      : `低 ${calDiff}`
 
   return (
     <SpotlightCard as="section" ariaLabel="四餐精准饮食与食材换算">
-      <div className="card-header">
+      {/* 顶部标题 + 星期切换条 */}
+      <div className="ios-section-head">
         <div>
-          <h2 className="card-title">
-            <ForkKnife size={18} color="#FF9F0A" weight="duotone" />
-            {selectedDay.dayLabel}四餐精准饮食清单（支持打卡与换算）
-          </h2>
-          <p className="card-subtitle">
-            营养密度源自《中国食物成分表第6版》，悬停食材行可预览每 100g 净营养密度
-          </p>
+          <h2 className="ios-section-title">{selectedDay.dayLabel}食谱</h2>
+          <span className="ios-section-meta tabular">
+            目标 {selectedDay.calories} 千卡（{diffLabel}）
+          </span>
         </div>
+
         <button type="button" className="btn-ghost-pill" onClick={onResetMeals}>
-          <ArrowClockwise size={15} />
-          恢复默认食材
+          <ArrowClockwise size={14} />
+          默认食材
         </button>
       </div>
 
-      {/* 当日已吃打卡进度条 (#18 动态进度) */}
-      <div className="intake-progress-box">
-        <div className="intake-progress-top tabular">
-          <span>
-            今日餐食打卡进度：<strong>{completedMeals.length} / 4 餐</strong>
-          </span>
-          <span>
-            已摄入 <AnimatedNumber value={completedCalories} /> /{' '}
-            {mealResult.totalActualCalories} kcal ({completedPct}%)
-          </span>
+      {days && onSelectDay && selectedDayIndex !== undefined && (
+        <div className="hero-day-pills" style={{ marginBottom: 12, width: 'max-content', maxWidth: '100%', overflowX: 'auto' }}>
+          {days.map((d) => {
+            const active = d.dayIndex === selectedDayIndex
+            const dotColor =
+              d.carbType === 'high'
+                ? '#92E82A'
+                : d.carbType === 'medium'
+                ? '#00D9F5'
+                : '#FF9F0A'
+            return (
+              <button
+                key={d.dayIndex}
+                type="button"
+                className={`hero-day-chip ${active ? 'active' : ''}`}
+                onClick={() => onSelectDay(d.dayIndex)}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="meal-day-active-bg"
+                    className="hero-day-chip-bg"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                )}
+                <span className="hero-day-chip-text">{d.shortLabel}</span>
+                <span className="hero-day-dot" style={{ backgroundColor: dotColor }} />
+              </button>
+            )
+          })}
         </div>
-        <div className="macro-bar-track" style={{ marginTop: 8, height: 6 }}>
+      )}
+
+      {/* Apple Fitness 风格今日摄入概览卡 */}
+      <div className="fitness-intake-summary">
+        <div className="fitness-intake-top">
+          <div>
+            <span className="fitness-tile-kicker">今日餐食打卡</span>
+            <div className="fitness-tile-big tabular" style={{ color: '#92E82A' }}>
+              <AnimatedNumber value={completedCalories} />
+              <small style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
+                {' '}
+                / {mealResult.totalActualCalories} 千卡
+              </small>
+            </div>
+          </div>
+
+          <div style={{ textAlign: 'right' }}>
+            <span className="fitness-tile-kicker">完成度</span>
+            <div className="fitness-tile-big tabular">
+              {completedMeals.length}
+              <small style={{ color: 'var(--text-secondary)', fontSize: 13 }}> / 4 餐</small>
+            </div>
+          </div>
+        </div>
+
+        <div className="macro-bar-track" style={{ marginTop: 10, height: 6 }}>
           <motion.div
             className="macro-bar-fill"
             initial={false}
@@ -136,8 +180,24 @@ export function MealPlanSection({
             }}
           />
         </div>
+
+        <div className="fitness-macro-pills tabular">
+          <span style={{ color: '#92E82A' }}>
+            碳 {mealResult.totalActualCarbsG}/{selectedDay.carbsG}g
+          </span>
+          <span style={{ color: '#00D9F5' }}>
+            蛋 {mealResult.totalActualProteinG}/{selectedDay.proteinG}g
+          </span>
+          <span style={{ color: '#FF9F0A' }}>
+            脂 {mealResult.totalActualFatG}/{selectedDay.fatG}g
+          </span>
+          <span style={{ color: 'var(--text-secondary)' }}>
+            蔬 {mealResult.veggieTotalG}g
+          </span>
+        </div>
       </div>
 
+      {/* 四餐 iOS Inset Grouped 极简列表卡 */}
       <div className="meal-grid">
         {mealResult.meals.map((meal) => {
           const currentSel = selections[meal.mealId]
@@ -154,72 +214,67 @@ export function MealPlanSection({
           return (
             <div
               key={meal.mealId}
-              className={`meal-card ${isChecked ? 'meal-checked' : ''}`}
+              className={`ios-meal-card ${isChecked ? 'meal-checked' : ''}`}
               onMouseLeave={() =>
                 setHoveredFood((prev) =>
                   prev?.mealId === meal.mealId ? null : prev
                 )
               }
             >
-              <div className="meal-card-head">
+              <div className="ios-meal-head">
                 <div>
-                  <h3 className="meal-name">{meal.mealName}</h3>
-                  <span className="meal-time tabular">{meal.timeWindow}</span>
+                  <h3 className="ios-meal-name">{meal.mealName}</h3>
+                  <span className="ios-meal-time tabular">{meal.timeWindow}</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="meal-kcal-badge tabular">
-                    {meal.actualCalories} kcal
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="ios-meal-kcal tabular" style={{ color: '#FF9F0A' }}>
+                    {meal.actualCalories} <small>千卡</small>
                   </span>
                   <button
                     type="button"
-                    className={`meal-check-btn ${isChecked ? 'checked' : ''}`}
+                    className="meal-check-btn"
                     onClick={() => onToggleMealChecked(meal.mealId)}
                     aria-label={isChecked ? `取消${meal.mealName}打卡` : `打卡${meal.mealName}`}
                   >
                     {isChecked ? (
-                      <CheckCircle size={20} color="#92E82A" weight="fill" />
+                      <CheckCircle size={22} color="#92E82A" weight="fill" />
                     ) : (
-                      <Circle size={20} color="#636366" />
+                      <Circle size={22} color="#636366" />
                     )}
                   </button>
                 </div>
               </div>
 
-              <p className="meal-purpose">{meal.purpose}</p>
-
-              {/* #14 悬停食材密度预览浮条 */}
               <AnimatePresence>
                 {activePreview && (
                   <motion.div
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.16 }}
+                    transition={{ duration: 0.15 }}
                     className="food-hover-preview tabular"
                   >
                     <span>
-                      <strong>{activePreview.name}</strong> ({activePreview.stateLabel} / 每 100g)
+                      <strong>{activePreview.name}</strong> ({activePreview.stateLabel} 每100g)
                     </span>
                     <span>
-                      {activePreview.caloriesPer100g} kcal | 碳 {activePreview.carbsPer100g}g | 蛋{' '}
-                      {activePreview.proteinPer100g}g | 脂 {activePreview.fatPer100g}g
+                      {activePreview.caloriesPer100g}千卡 / 碳{activePreview.carbsPer100g}g / 蛋
+                      {activePreview.proteinPer100g}g / 脂{activePreview.fatPer100g}g
                     </span>
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              <div className="meal-items">
-                {/* 主食碳水行 */}
+              {/* iOS Inset Grouped 极细分隔线列表 */}
+              <div className="ios-inset-list">
+                {/* 碳水 */}
                 <div
-                  className="meal-food-row"
+                  className="ios-inset-row"
                   onMouseEnter={() => previewFood(currentSel?.carbFoodId ?? 'brown_rice_cooked')}
                 >
-                  <span
-                    className="food-tag"
-                    style={{ background: 'rgba(146, 232, 42, 0.16)', color: '#92E82A' }}
-                  >
-                    碳水
-                  </span>
+                  <span className="ios-dot" style={{ background: '#92E82A' }} />
+                  <span className="ios-row-kicker">碳水</span>
                   <select
                     className="food-select"
                     aria-label={`${meal.mealName}碳水食材`}
@@ -230,37 +285,33 @@ export function MealPlanSection({
                   >
                     {FOODS_BY_CATEGORY.carb.map((f) => (
                       <option key={f.id} value={f.id}>
-                        {f.name}（{f.stateLabel} 碳{f.carbsPer100g}g/100g）
+                        {f.name} ({f.stateLabel})
                       </option>
                     ))}
                   </select>
-                  <div className="food-grams tabular">
+                  <div className="ios-row-grams tabular">
                     {meal.portions.carb ? (
                       <>
-                        {meal.portions.carb.grams} g
-                        <span className="food-sub-note">
+                        <strong>{meal.portions.carb.grams} g</strong>
+                        <span>
                           {meal.portions.carb.extraNote ?? meal.portions.carb.food.stateLabel}
                         </span>
                       </>
                     ) : (
-                      <span className="food-sub-note">本餐略过</span>
+                      <span>略过</span>
                     )}
                   </div>
                 </div>
 
-                {/* 蛋白质行 */}
+                {/* 蛋白 */}
                 <div
-                  className="meal-food-row"
+                  className="ios-inset-row"
                   onMouseEnter={() =>
                     previewFood(currentSel?.proteinFoodId ?? 'chicken_breast_cooked')
                   }
                 >
-                  <span
-                    className="food-tag"
-                    style={{ background: 'rgba(0, 217, 245, 0.16)', color: '#00D9F5' }}
-                  >
-                    蛋白
-                  </span>
+                  <span className="ios-dot" style={{ background: '#00D9F5' }} />
+                  <span className="ios-row-kicker">蛋白</span>
                   <select
                     className="food-select"
                     aria-label={`${meal.mealName}蛋白质食材`}
@@ -271,36 +322,32 @@ export function MealPlanSection({
                   >
                     {FOODS_BY_CATEGORY.protein.map((f) => (
                       <option key={f.id} value={f.id}>
-                        {f.name}（{f.stateLabel} 蛋{f.proteinPer100g}g/100g）
+                        {f.name} ({f.stateLabel})
                       </option>
                     ))}
                   </select>
-                  <div className="food-grams tabular">
+                  <div className="ios-row-grams tabular">
                     {meal.portions.protein ? (
                       <>
-                        {meal.portions.protein.grams} g
-                        <span className="food-sub-note">
+                        <strong>{meal.portions.protein.grams} g</strong>
+                        <span>
                           {meal.portions.protein.extraNote ??
                             meal.portions.protein.food.stateLabel}
                         </span>
                       </>
                     ) : (
-                      <span className="food-sub-note">已由主食补足</span>
+                      <span>主食补足</span>
                     )}
                   </div>
                 </div>
 
-                {/* 优质脂肪行 */}
+                {/* 脂肪 */}
                 <div
-                  className="meal-food-row"
+                  className="ios-inset-row"
                   onMouseEnter={() => previewFood(currentSel?.fatFoodId ?? 'olive_oil')}
                 >
-                  <span
-                    className="food-tag"
-                    style={{ background: 'rgba(255, 159, 10, 0.16)', color: '#FF9F0A' }}
-                  >
-                    脂肪
-                  </span>
+                  <span className="ios-dot" style={{ background: '#FF9F0A' }} />
+                  <span className="ios-row-kicker">脂肪</span>
                   <select
                     className="food-select"
                     aria-label={`${meal.mealName}脂肪食材`}
@@ -311,35 +358,29 @@ export function MealPlanSection({
                   >
                     {FOODS_BY_CATEGORY.fat.map((f) => (
                       <option key={f.id} value={f.id}>
-                        {f.name}（脂{f.fatPer100g}g/100g）
+                        {f.name}
                       </option>
                     ))}
                   </select>
-                  <div className="food-grams tabular">
+                  <div className="ios-row-grams tabular">
                     {meal.portions.fat ? (
                       <>
-                        {meal.portions.fat.grams} g
-                        <span className="food-sub-note">
-                          {meal.portions.fat.food.stateLabel}
-                        </span>
+                        <strong>{meal.portions.fat.grams} g</strong>
+                        <span>{meal.portions.fat.food.stateLabel}</span>
                       </>
                     ) : (
-                      <span className="food-sub-note">肉蛋已含足量</span>
+                      <span>肉蛋已足</span>
                     )}
                   </div>
                 </div>
 
-                {/* 高纤维蔬菜行 */}
+                {/* 蔬菜 */}
                 <div
-                  className="meal-food-row"
+                  className="ios-inset-row"
                   onMouseEnter={() => previewFood(currentSel?.veggieFoodId ?? 'broccoli')}
                 >
-                  <span
-                    className="food-tag"
-                    style={{ background: 'rgba(255, 255, 255, 0.1)', color: '#D1D1D6' }}
-                  >
-                    蔬菜
-                  </span>
+                  <span className="ios-dot" style={{ background: '#8E8E93' }} />
+                  <span className="ios-row-kicker">蔬菜</span>
                   <select
                     className="food-select"
                     aria-label={`${meal.mealName}蔬菜食材`}
@@ -350,64 +391,46 @@ export function MealPlanSection({
                   >
                     {FOODS_BY_CATEGORY.veggie.map((f) => (
                       <option key={f.id} value={f.id}>
-                        {f.name}（高纤饱腹）
+                        {f.name}
                       </option>
                     ))}
                   </select>
-                  <div className="food-grams tabular">
-                    {meal.portions.veggie ? `${meal.portions.veggie.grams} g` : '100 g'}
-                    <span className="food-sub-note">生重</span>
+                  <div className="ios-row-grams tabular">
+                    <strong>{meal.portions.veggie ? meal.portions.veggie.grams : 100} g</strong>
+                    <span>生重</span>
                   </div>
                 </div>
               </div>
 
-              <div className="meal-footer-macros tabular">
-                <span>碳水 {meal.actualCarbsG}g</span>
-                <span>蛋白 {meal.actualProteinG}g</span>
-                <span>脂肪 {meal.actualFatG}g</span>
-                <span>目标 {meal.targetCalories} kcal</span>
+              <div className="ios-meal-foot tabular">
+                <span>碳 {meal.actualCarbsG}g</span>
+                <span>蛋 {meal.actualProteinG}g</span>
+                <span>脂 {meal.actualFatG}g</span>
               </div>
             </div>
           )
         })}
       </div>
 
-      {/* 当日总配比核对条 */}
-      <div className="audit-strip tabular">
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
-          <CheckCircle size={16} color="#92E82A" weight="fill" />
-          食谱实算汇总（含 {mealResult.veggieTotalG}g 绿叶蔬菜）：
-          <strong>{mealResult.totalActualCalories} kcal</strong>
-        </span>
-        <span style={{ color: 'var(--text-secondary)' }}>
-          碳水 {mealResult.totalActualCarbsG}g / 目标 {selectedDay.carbsG}g ｜ 蛋白{' '}
-          {mealResult.totalActualProteinG}g / 目标 {selectedDay.proteinG}g ｜ 脂肪{' '}
-          {mealResult.totalActualFatG}g / 目标 {selectedDay.fatG}g（{diffLabel}）
-        </span>
-      </div>
-
-      {/* #6 可展开卡片（凯圣王核心实操要点） */}
-      <div className="expandable-tips-grid">
+      {/* 单一 iOS Inset Grouped 凯圣王实操要点折叠列表 */}
+      <div className="ios-grouped-tips">
         {KAI_PRACTICAL_TIPS.map((tip) => {
           const isOpen = expandedTipId === tip.id
           return (
-            <div key={tip.id} className={`expandable-tip-card ${isOpen ? 'open' : ''}`}>
+            <div key={tip.id} className="ios-tip-item">
               <button
                 type="button"
-                className="expandable-tip-trigger"
+                className="ios-tip-trigger"
                 aria-expanded={isOpen}
                 onClick={() => setExpandedTipId(isOpen ? null : tip.id)}
               >
-                <div>
-                  <h4>{tip.title}</h4>
-                  <span className="tip-summary-line">{tip.summary}</span>
-                </div>
+                <span>{tip.title}</span>
                 <motion.span
                   animate={{ rotate: isOpen ? 180 : 0 }}
                   transition={{ duration: 0.2 }}
                   style={{ display: 'inline-flex', flexShrink: 0 }}
                 >
-                  <CaretDown size={16} color="#98989D" />
+                  <CaretDown size={14} color="#8E8E93" />
                 </motion.span>
               </button>
 
@@ -417,10 +440,10 @@ export function MealPlanSection({
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+                    transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
                     style={{ overflow: 'hidden' }}
                   >
-                    <p className="expandable-tip-detail">{tip.detail}</p>
+                    <p className="ios-tip-detail">{tip.detail}</p>
                   </motion.div>
                 )}
               </AnimatePresence>

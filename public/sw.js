@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kai-carb-cycle-v2'
+const CACHE_NAME = 'kai-carb-cycle-v3'
 const CORE_SHELL = [
   '/',
   '/index.html',

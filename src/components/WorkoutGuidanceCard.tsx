@@ -1,7 +1,6 @@
 import {
   Barbell,
   Check,
-  Clock,
   Heartbeat,
   PencilSimple,
   Pulse,
@@ -30,31 +29,31 @@ const VERDICT_BADGE_STYLE: Record<
   avoid_long: {
     bg: 'rgba(146, 232, 42, 0.14)',
     color: '#92E82A',
-    border: 'rgba(146, 232, 42, 0.35)',
+    border: 'rgba(146, 232, 42, 0.3)',
   },
   post_strength: {
     bg: 'rgba(0, 217, 245, 0.14)',
     color: '#00D9F5',
-    border: 'rgba(0, 217, 245, 0.35)',
+    border: 'rgba(0, 217, 245, 0.3)',
   },
   liss_primary: {
     bg: 'rgba(255, 159, 10, 0.14)',
     color: '#FF9F0A',
-    border: 'rgba(255, 159, 10, 0.35)',
+    border: 'rgba(255, 159, 10, 0.3)',
   },
   rest_steps: {
     bg: 'rgba(255, 255, 255, 0.08)',
     color: '#D1D1D6',
-    border: 'rgba(255, 255, 255, 0.18)',
+    border: 'rgba(255, 255, 255, 0.16)',
   },
 }
 
 const HR_ZONES = [
-  { id: 'Z1', label: '热身恢复', pctRange: '50-60%', color: '#64D2FF' },
-  { id: 'Z2', label: '黄金燃脂', pctRange: '60-70%', color: '#92E82A' },
-  { id: 'Z3', label: '有氧耐力', pctRange: '70-80%', color: '#FF9F0A' },
-  { id: 'Z4', label: '乳酸阈值', pctRange: '80-90%', color: '#FF375F' },
-  { id: 'Z5', label: '极限冲刺', pctRange: '90%+', color: '#BF5AF2' },
+  { id: 'Z1', label: '热身', color: '#64D2FF' },
+  { id: 'Z2', label: '燃脂', color: '#92E82A' },
+  { id: 'Z3', label: '有氧', color: '#FF9F0A' },
+  { id: 'Z4', label: '阈值', color: '#FF375F' },
+  { id: 'Z5', label: '极限', color: '#BF5AF2' },
 ]
 
 export function WorkoutGuidanceCard({
@@ -90,8 +89,8 @@ export function WorkoutGuidanceCard({
   const dayModeText =
     method === 'tanchengyi'
       ? selectedDay.carbType === 'high'
-        ? '极高碳重启日'
-        : '极低碳燃脂日'
+        ? '极高碳日'
+        : '极低碳日'
       : selectedDay.carbType === 'high'
       ? '高碳日'
       : selectedDay.carbType === 'medium'
@@ -100,22 +99,19 @@ export function WorkoutGuidanceCard({
 
   return (
     <SpotlightCard as="section" ariaLabel="每日训练与有氧处方">
-      <div className="card-header">
+      <div className="ios-section-head">
         <div>
-          <h2 className="card-title">
-            <Barbell size={18} color="#00D9F5" weight="duotone" />
-            {selectedDay.dayLabel}训练与有氧处方（{dayModeText}）
+          <h2 className="ios-section-title">
+            {selectedDay.dayLabel}训练与有氧
           </h2>
-          <p className="card-subtitle">
-            根据当日碳水储备与 {age} 岁最大心率模型自动匹配训练部位、有氧时长与燃脂心率
-          </p>
+          <span className="ios-section-meta">{dayModeText}处方</span>
         </div>
         <span
           className="hero-day-badge"
           style={{
             marginTop: 0,
-            fontSize: 12,
-            padding: '4px 12px',
+            fontSize: 11.5,
+            padding: '4px 10px',
             background: badgeStyle.bg,
             color: badgeStyle.color,
             border: `1px solid ${badgeStyle.border}`,
@@ -125,16 +121,14 @@ export function WorkoutGuidanceCard({
         </span>
       </div>
 
-      <div className="workout-grid">
-        {/* 1. 力量训练部位 (#23 行内编辑) */}
-        <div className="workout-tile">
-          <div className="workout-tile-head">
-            <span className="workout-tile-label">
-              <Barbell size={14} color="#00D9F5" /> 力量训练部位
+      <div className="fitness-workout-grid">
+        {/* 1. 力量训练 */}
+        <div className="fitness-tile">
+          <div className="fitness-tile-top">
+            <span className="fitness-icon-badge" style={{ background: 'rgba(0, 217, 245, 0.14)' }}>
+              <Barbell size={16} color="#00D9F5" weight="fill" />
             </span>
-            <span className="workout-duration-pill tabular">
-              <Clock size={12} /> {workout.strengthDuration}
-            </span>
+            <span className="fitness-tile-kicker">力量部位</span>
           </div>
 
           {editing ? (
@@ -173,11 +167,14 @@ export function WorkoutGuidanceCard({
               title="点击可自定义修改当日训练部位"
             >
               <span>{displayedMuscle}</span>
-              <PencilSimple size={14} color="#98989D" />
+              <PencilSimple size={13} color="#8E8E93" />
             </button>
           )}
 
-          <p className="workout-desc">{workout.strengthIntensity}</p>
+          <div className="fitness-tile-big tabular" style={{ color: '#00D9F5' }}>
+            {workout.strengthDuration}
+          </div>
+
           <div className="exercise-chips">
             {workout.exercises.map((ex) => (
               <span key={ex} className="exercise-chip">
@@ -187,50 +184,42 @@ export function WorkoutGuidanceCard({
           </div>
         </div>
 
-        {/* 2. 有氧策略与时长 */}
-        <div className="workout-tile">
-          <div className="workout-tile-head">
-            <span className="workout-tile-label">
-              <Pulse size={14} color="#92E82A" /> 有氧安排与时长
+        {/* 2. 有氧安排 */}
+        <div className="fitness-tile">
+          <div className="fitness-tile-top">
+            <span className="fitness-icon-badge" style={{ background: 'rgba(146, 232, 42, 0.14)' }}>
+              <Pulse size={16} color="#92E82A" weight="fill" />
             </span>
+            <span className="fitness-tile-kicker">有氧建议</span>
           </div>
-          <div className="workout-main-title tabular">{workout.cardioDuration}</div>
-          <p className="workout-desc">{workout.cardioType}</p>
-          <div className="cardio-rule-note">
-            {workout.cardioVerdict === 'avoid_long'
-              ? '高碳日优先保留糖原用于大肌群恢复与代谢重启，不做长时间有氧。'
-              : workout.cardioVerdict === 'post_strength'
-              ? '标准先力量后有氧节奏，避免提前消耗肌糖原影响主训练重量。'
-              : workout.cardioVerdict === 'liss_primary'
-              ? '低碳日低胰岛素窗口燃脂效率最高，坚持中低强度稳态即可。'
-              : '保持日常步数活动，给关节与神经系统充分修复窗口。'}
+
+          <div className="fitness-tile-big tabular" style={{ color: '#92E82A' }}>
+            {workout.cardioDuration}
           </div>
+
+          <p className="fitness-tile-desc">{workout.cardioType}</p>
         </div>
 
-        {/* 3. 个性化心率区间 (#12 智能浮层 + #17 动态数字) */}
-        <div className="workout-tile">
-          <div className="workout-tile-head">
-            <span className="workout-tile-label">
-              <Heartbeat size={14} color="#FA114F" /> 推荐有氧心率区间
-              <SmartPopover
-                label="心率区间算法"
-                content="采用通用最大心率估算式（220 - 年龄），按当日训练模式匹配 54%~72% 黄金有氧燃脂区。"
-              />
-            </span>
-            <span className="tabular" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-              上限约 {workout.maxHr} bpm
-            </span>
+        {/* 3. 燃脂心率区间 */}
+        <div className="fitness-tile">
+          <div className="fitness-tile-top" style={{ justifyContent: 'space-between', width: '100%' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <span className="fitness-icon-badge" style={{ background: 'rgba(250, 17, 79, 0.16)' }}>
+                <Heartbeat size={16} color="#FA114F" weight="fill" />
+              </span>
+              <span className="fitness-tile-kicker">推荐心率</span>
+            </div>
+            <SmartPopover
+              label="心率区间说明"
+              content={`按 ${age} 岁估算最大心率 ${workout.maxHr} bpm，目标落在 ${minPct}%~${maxPct}% 黄金燃脂有氧区。`}
+            />
           </div>
-          <div className="workout-main-title tabular" style={{ color: '#FF4575' }}>
+
+          <div className="fitness-tile-big tabular" style={{ color: '#FF375F' }}>
             <AnimatedNumber value={workout.targetHrMin} /> ~{' '}
             <AnimatedNumber value={workout.targetHrMax} />{' '}
-            <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>
-              bpm ({minPct}%~{maxPct}%)
-            </span>
+            <small style={{ color: 'var(--text-secondary)', fontSize: 12 }}>bpm</small>
           </div>
-          <p className="workout-desc">
-            按 {age} 岁实时校准，建议佩戴 Apple Watch 保持在高亮区段。
-          </p>
 
           <div className="hr-zone-box">
             <div className="hr-zone-track">
@@ -239,7 +228,7 @@ export function WorkoutGuidanceCard({
                   key={z.id}
                   className="hr-zone-segment"
                   style={{ background: z.color }}
-                  title={`${z.id} ${z.label} (${z.pctRange})`}
+                  title={`${z.id} ${z.label}`}
                 />
               ))}
               <div
@@ -248,23 +237,19 @@ export function WorkoutGuidanceCard({
               />
             </div>
             <div className="hr-zone-labels tabular">
-              <span>Z1 50%</span>
-              <span>Z2 燃脂区</span>
+              <span>Z1</span>
+              <span>Z2 燃脂</span>
               <span>Z3 有氧</span>
-              <span>Z4 阈值</span>
-              <span>100%</span>
+              <span>Z4</span>
+              <span>Z5</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 底部练前练后窗口期协同提示 */}
-      <div className="workout-tip-bar">
-        <Sparkle size={15} color="#92E82A" weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
-        <span>
-          <strong>训练与碳水协同提示：</strong>
-          {workout.timingTip}
-        </span>
+      <div className="fitness-compact-tip">
+        <Sparkle size={14} color="#92E82A" weight="fill" style={{ flexShrink: 0, marginTop: 2 }} />
+        <span>{workout.timingTip}</span>
       </div>
     </SpotlightCard>
   )

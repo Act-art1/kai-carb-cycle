@@ -9,8 +9,7 @@ interface CarbComparisonSliderProps {
 }
 
 /**
- * #13 对比滑块 (CarbComparisonSlider)
- * 实时对比当前用户高碳日与低碳日的宏量结构与热量差，支持鼠标与 iPhone 触摸滑动
+ * 高碳日 vs 低碳日代谢对比滑块（纯正 Apple Fitness #1C1C1E 质感 + 互补裁剪防叠字）
  */
 export function CarbComparisonSlider({
   highDay,
@@ -46,17 +45,15 @@ export function CarbComparisonSlider({
     }
   }
 
-  const highTitle = method === 'tanchengyi' ? '极高碳重启日' : '高碳日'
-  const lowTitle = method === 'tanchengyi' ? '极低碳燃脂日' : '低碳日'
+  const highTitle = method === 'tanchengyi' ? '极高碳日' : '高碳日'
+  const lowTitle = method === 'tanchengyi' ? '极低碳日' : '低碳日'
   const calSpread = Math.abs(highDay.calories - lowDay.calories)
 
   return (
     <div className="compare-slider-wrap">
       <div className="compare-head">
-        <span className="compare-title">高碳日与低碳日代谢对比滑块</span>
-        <span className="compare-delta tabular">
-          高低碳热差 {calSpread} kcal（拖动中央手柄对比）
-        </span>
+        <span className="compare-title">高低碳代谢对比</span>
+        <span className="compare-delta tabular">热差 {calSpread} 千卡（拖动对比）</span>
       </div>
 
       <div
@@ -76,44 +73,44 @@ export function CarbComparisonSlider({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
       >
-        {/* 底层裁剪：低碳日右侧面 */}
+        {/* 右侧低碳日层（互补裁剪） */}
         <div
           className="compare-layer compare-low"
           style={{ clipPath: `inset(0 0 0 ${splitPct}%)` }}
         >
           <div className="compare-layer-inner align-end">
             <span className="compare-pill low">{lowTitle}</span>
-            <strong className="compare-kcal tabular">{lowDay.calories} kcal</strong>
+            <strong className="compare-kcal tabular">{lowDay.calories} 千卡</strong>
             <div className="compare-macros tabular">
-              <span>碳水 {lowDay.carbsG}g</span>
-              <span>蛋白 {lowDay.proteinG}g</span>
-              <span>脂肪 {lowDay.fatG}g</span>
+              <span>碳 {lowDay.carbsG}g</span>
+              <span>蛋 {lowDay.proteinG}g</span>
+              <span>脂 {lowDay.fatG}g</span>
             </div>
             <span className="compare-note">{lowDay.workout.cardioDuration}</span>
           </div>
         </div>
 
-        {/* 顶层裁剪：高碳日左侧面 */}
+        {/* 左侧高碳日层 */}
         <div
           className="compare-layer compare-high"
           style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
         >
           <div className="compare-layer-inner align-start">
             <span className="compare-pill high">{highTitle}</span>
-            <strong className="compare-kcal tabular">{highDay.calories} kcal</strong>
+            <strong className="compare-kcal tabular">{highDay.calories} 千卡</strong>
             <div className="compare-macros tabular">
-              <span>碳水 {highDay.carbsG}g</span>
-              <span>蛋白 {highDay.proteinG}g</span>
-              <span>脂肪 {highDay.fatG}g</span>
+              <span>碳 {highDay.carbsG}g</span>
+              <span>蛋 {highDay.proteinG}g</span>
+              <span>脂 {highDay.fatG}g</span>
             </div>
             <span className="compare-note">{highDay.workout.focusMuscle}</span>
           </div>
         </div>
 
-        {/* 分割线与可拖拽手柄 */}
+        {/* 分割线手柄 */}
         <div className="compare-divider" style={{ left: `${splitPct}%` }}>
           <div className="compare-handle" aria-hidden="true">
-            <ArrowsLeftRight size={14} weight="bold" />
+            <ArrowsLeftRight size={13} weight="bold" />
           </div>
         </div>
       </div>
