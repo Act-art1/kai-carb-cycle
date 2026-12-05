@@ -1,4 +1,6 @@
 import {
+  CaretLeft,
+  CaretRight,
   Drop,
   Flame,
   Heart,
@@ -6,7 +8,8 @@ import {
   SneakerMove,
   TrendDown,
 } from '@phosphor-icons/react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion, type PanInfo } from 'motion/react'
+import { useRef } from 'react'
 import type {
   AppleHealthSnapshot,
   DayPlan,
@@ -19,11 +22,13 @@ import {
   AnimatedNumber,
   SmartPopover,
   SpotlightCard,
-  TiltStage,
 } from './interactions/MotionPrimitives'
 
 interface HeroOverviewProps {
   metrics: TdeeBreakdown
+  days: DayPlan[]
+  selectedDayIndex: number
+  onSelectDay: (dayIndex: number) => void
   selectedDay: DayPlan
   summary: WeeklySummary
   method: DietMethod
@@ -40,8 +45,35 @@ const CARB_TYPE_NAME: Record<DayPlan['carbType'], string> = {
   low: '低碳日',
 }
 
+function MiniSparkBars({
+  values,
+  color,
+}: {
+  values: number[]
+  color: string
+}) {
+  return (
+    <div className="sparkbar-row" aria-hidden="true">
+      {values.map((v, i) => (
+        <span
+          key={i}
+          className="sparkbar-col"
+          style={{
+            height: `${Math.max(12, Math.min(100, v))}%`,
+            backgroundColor: v > 16 ? color : 'rgba(255,255,255,0.1)',
+            opacity: v > 16 ? 0.92 : 1,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
 export function HeroOverview({
   metrics,
+  days,
+  selectedDayIndex,
+  onSelectDay,
   selectedDay,
   summary,
   method,
@@ -51,11 +83,30 @@ export function HeroOverview({
   onToggleUseHealthTdee,
   onOpenHealthModal,
 }: HeroOverviewProps) {
+  const dirRef = useRef<number>(1)
+
+  const goToDay = (nextIdx: number) => {
+    const wrapped = (nextIdx + days.length) % days.length
+    dirRef.current = nextIdx > selectedDayIndex ? 1 : -1
+    onSelectDay(wrapped)
+  }
+
+  const handleDragEnd = (
+    _e: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.x < -48 || info.velocity.x < -360) {
+      goToDay(selectedDayIndex + 1)
+    } else if (info.offset.x > 48 || info.velocity.x > 360) {
+      goToDay(selectedDayIndex - 1)
+    }
+  }
+
   const dayTypeLabel =
     method === 'tanchengyi'
       ? selectedDay.carbType === 'high'
-        ? '极高碳重启日'
-        : '极低碳燃脂日'
+        ? '极高碳日'
+        : '极低碳日'
       : CARB_TYPE_NAME[selectedDay.carbType]
 
   const badgeClass =
@@ -83,201 +134,284 @@ export function HeroOverview({
   const deltaVsTdee = selectedDay.calorieDeltaVsTdee
   const deltaText =
     deltaVsTdee <= 0
-      ? `缺口 ${Math.abs(deltaVsTdee)}`
-      : `盈余 +${deltaVsTdee}`
+      ? `缺口 ${Math.abs(deltaVsTdee)} kcal`
+      : `盈余 +${deltaVsTdee} kcal`
 
   const weeklyChangeText =
     summary.estimatedWeeklyWeightChangeKg < 0
-      ? `约减重 ${Math.abs(summary.estimatedWeeklyWeightChangeKg)} kg/周`
+      ? `${summary.estimatedWeeklyWeightChangeKg} kg`
       : summary.estimatedWeeklyWeightChangeKg > 0
-      ? `约增重 +${summary.estimatedWeeklyWeightChangeKg} kg/周`
-      : '体重基本维持稳定'
+      ? `+${summary.estimatedWeeklyWeightChangeKg} kg`
+      : '0.0 kg'
+
+  // 微柱图数据（贴近 Apple Fitness 视觉韵律）
+  const bmrBars = [14, 14, 28, 42, 60, 72, 65, 55, 70, 82, 74, 62, 50, 68, 76, 58, 44, 30, 16, 14]
+  const tdeeBars = [
+    14,
+    18,
+    24,
+    Math.round(bmrPct * 0.9),
+    Math.round(bmrPct),
+    88,
+    92,
+    Math.round(actPct * 2.2),
+    75,
+    68,
+    82,
+    96,
+    78,
+    60,
+    Math.round(tefPct * 3),
+    42,
+    30,
+    22,
+    16,
+    14,
+  ]
+  const weekCalMax = Math.max(...days.map((d) => d.calories), 1)
+  const weekBars = days.flatMap((d) => {
+    const pct = Math.round((d.calories / weekCalMax) * 95)
+    return [Math.max(18, pct - 14), pct]
+  })
+  const waterBars = [16, 35, 62, 78, 52, 84, 70, 90, 64, 82, 58, 72, 46, 32, 18, 14]
 
   return (
-    <SpotlightCard as="section" ariaLabel="当日代谢三环与营养总览">
-      <div className="card-header">
-        <div>
-          <h2 className="card-title">
-            {selectedDay.dayLabel}代谢健身环 / {dayTypeLabel}
-          </h2>
-          <p className="card-subtitle">建议训练：{selectedDay.trainingLabel}</p>
+    <SpotlightCard as="section" ariaLabel="当日代谢健身环与营养摘要">
+      {/* 顶部紧致 7 天快速切换条 */}
+      <div className="hero-day-strip">
+        <div className="hero-day-pills" role="tablist" aria-label="切换星期">
+          {days.map((d) => {
+            const active = d.dayIndex === selectedDayIndex
+            const dotColor =
+              d.carbType === 'high'
+                ? '#92E82A'
+                : d.carbType === 'medium'
+                ? '#00D9F5'
+                : '#FF9F0A'
+            return (
+              <button
+                key={d.dayIndex}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`hero-day-chip ${active ? 'active' : ''}`}
+                onClick={() => {
+                  dirRef.current = d.dayIndex >= selectedDayIndex ? 1 : -1
+                  onSelectDay(d.dayIndex)
+                }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="hero-day-active-bg"
+                    className="hero-day-chip-bg"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                )}
+                <span className="hero-day-chip-text">{d.shortLabel}</span>
+                <span
+                  className="hero-day-dot"
+                  style={{ backgroundColor: dotColor }}
+                />
+              </button>
+            )
+          })}
         </div>
-        <span
-          className={`hero-day-badge ${badgeClass}`}
-          style={{ marginTop: 0, fontSize: 12, padding: '4px 12px' }}
-        >
-          {dayTypeLabel}
-        </span>
-      </div>
 
-      <div className="hero-grid">
-        {/* #8 三维倾斜舞台 + 苹果健身同心三环 */}
-        <TiltStage>
-          <ActivityRings
-            size={254}
-            strokeWidth={17}
-            gap={5}
-            rings={[
-              {
-                id: 'move',
-                progress: moveProgress,
-                colorStart: '#FA114F',
-                colorEnd: '#FF4575',
-                trackColor: 'rgba(250, 17, 79, 0.16)',
-              },
-              {
-                id: 'carb',
-                progress: carbProgress,
-                colorStart: '#92E82A',
-                colorEnd: '#C4FF4D',
-                trackColor: 'rgba(146, 232, 42, 0.16)',
-              },
-              {
-                id: 'protein',
-                progress: proteinProgress,
-                colorStart: '#00D9F5',
-                colorEnd: '#52EEFF',
-                trackColor: 'rgba(0, 217, 245, 0.16)',
-              },
-            ]}
-          />
-          <div className="hero-ring-center">
-            <AnimatedNumber value={selectedDay.calories} className="hero-kcal-num" />
-            <span className="hero-kcal-unit">目标 kcal</span>
-            <span className={`hero-day-badge ${badgeClass}`}>{deltaText}</span>
-          </div>
-        </TiltStage>
-
-        {/* 右侧四大代谢指标 + TDEE 构成条 */}
-        <div>
-          <div className="kpi-grid">
-            <div className="kpi-tile">
-              <div className="kpi-label">
-                <Flame size={14} color="#FA114F" weight="duotone" /> 基础代谢率 (BMR)
-                <SmartPopover
-                  label="基础代谢率 BMR"
-                  content="采用 Mifflin-St Jeor 公式计算，指完全静止卧床 24 小时维持呼吸、心跳和体温的最低热量。"
-                />
-              </div>
-              <div className="kpi-value tabular">
-                <AnimatedNumber value={metrics.bmr} />
-                <span className="kpi-unit">kcal/天</span>
-              </div>
-              <div className="kpi-sub">静息维持生命最低消耗</div>
-            </div>
-
-            <div className="kpi-tile">
-              <div className="kpi-label">
-                <Lightning size={14} color="#FF9F0A" weight="duotone" /> 每日总消耗 (TDEE)
-                <SmartPopover
-                  label="每日总消耗 TDEE"
-                  content={
-                    metrics.isHealthCalibrated
-                      ? `当前使用 Apple Health 实测静息+活动校准 (${metrics.tdee} kcal)，公式预估为 ${metrics.formulaTdee} kcal。`
-                      : 'TDEE = BMR × 活动系数，包含基础代谢、日常走动训练消耗以及消化食物消耗的热效应 (TEF)。'
-                  }
-                />
-              </div>
-              <div className="kpi-value tabular">
-                <AnimatedNumber value={metrics.tdee} />
-                <span className="kpi-unit">kcal/天</span>
-              </div>
-              <div className="kpi-sub">
-                {metrics.isHealthCalibrated
-                  ? `Apple Health 实测校准（公式 ${metrics.formulaTdee} kcal）`
-                  : '基础代谢 + 活动 + 食物热效应'}
-              </div>
-            </div>
-
-            <div className="kpi-tile">
-              <div className="kpi-label">
-                <TrendDown size={14} color="#92E82A" weight="duotone" /> 周均热量与减脂预期
-              </div>
-              <div className="kpi-value tabular">
-                <AnimatedNumber value={summary.avgCalories} />
-                <span className="kpi-unit">kcal/日</span>
-              </div>
-              <div className="kpi-sub">
-                周均
-                {summary.avgDeltaVsTdee >= 0
-                  ? `缺口 ${summary.avgDeltaVsTdee}`
-                  : `盈余 +${Math.abs(summary.avgDeltaVsTdee)}`}{' '}
-                kcal / {weeklyChangeText}
-              </div>
-            </div>
-
-            <div className="kpi-tile">
-              <div className="kpi-label">
-                <Drop size={14} color="#00D9F5" weight="duotone" /> 当日饮水与电解质
-              </div>
-              <div className="kpi-value tabular">
-                <AnimatedNumber value={selectedDay.waterRecommendedMl / 1000} decimals={1} />
-                <span className="kpi-unit">L/天</span>
-              </div>
-              <div className="kpi-sub">
-                {selectedDay.carbType === 'low'
-                  ? '低碳糖原排水加速，已含额外 +400ml'
-                  : '建议少量多次饮用，搭配适量蔬菜钠钾'}
-              </div>
-            </div>
-          </div>
-
-          <div className="tdee-decompose">
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-              <span style={{ color: 'var(--text-secondary)' }}>每日总消耗 (TDEE) 能量构成</span>
-              <span className="tabular" style={{ fontWeight: 700 }}>
-                {metrics.tdee} kcal (100%)
-              </span>
-            </div>
-            <div className="decompose-bar">
-              <motion.div
-                initial={false}
-                animate={{ width: `${bmrPct}%` }}
-                transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-                style={{ background: '#FA114F' }}
-                title={`BMR ${metrics.bmr} kcal`}
-              />
-              <motion.div
-                initial={false}
-                animate={{ width: `${actPct}%` }}
-                transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-                style={{ background: '#92E82A' }}
-                title={`活动消耗 ${metrics.activityBurn} kcal`}
-              />
-              <motion.div
-                initial={false}
-                animate={{ width: `${tefPct}%` }}
-                transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-                style={{ background: '#00D9F5' }}
-                title={`食物热效应 ${metrics.tef} kcal`}
-              />
-            </div>
-            <div className="decompose-legend">
-              <span>
-                <span className="legend-dot" style={{ background: '#FA114F' }} />
-                基础代谢 {metrics.bmr} kcal ({bmrPct}%)
-              </span>
-              <span>
-                <span className="legend-dot" style={{ background: '#92E82A' }} />
-                日常与运动 {metrics.activityBurn} kcal ({actPct}%)
-              </span>
-              <span>
-                <span className="legend-dot" style={{ background: '#00D9F5' }} />
-                食物热效应 {metrics.tef} kcal ({tefPct}%)
-              </span>
-            </div>
-          </div>
+        <div className="hero-swipe-arrows">
+          <button
+            type="button"
+            className="hero-arrow-btn"
+            onClick={() => goToDay(selectedDayIndex - 1)}
+            aria-label="上一天"
+          >
+            <CaretLeft size={14} weight="bold" />
+          </button>
+          <span className="hero-swipe-hint">左右滑动切日期</span>
+          <button
+            type="button"
+            className="hero-arrow-btn"
+            onClick={() => goToDay(selectedDayIndex + 1)}
+            aria-label="下一天"
+          >
+            <CaretRight size={14} weight="bold" />
+          </button>
         </div>
       </div>
 
-      {/* Apple Health 同步状态栏 */}
+      {/* 可左右手势滑动的 Apple Fitness 健身圆环摘要卡 */}
+      <div className="fitness-swipe-stage">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={selectedDay.dayIndex}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.2}
+            onDragEnd={handleDragEnd}
+            initial={{ opacity: 0, x: dirRef.current * 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -dirRef.current * 24 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+            className="fitness-summary-card"
+          >
+            <div className="fitness-summary-ring-col">
+              <ActivityRings
+                size={156}
+                strokeWidth={15}
+                gap={4}
+                showStartArrow
+                rings={[
+                  {
+                    id: 'move',
+                    progress: moveProgress,
+                    colorStart: '#FA114F',
+                    colorEnd: '#FF4575',
+                    trackColor: 'rgba(250, 17, 79, 0.18)',
+                  },
+                  {
+                    id: 'carb',
+                    progress: carbProgress,
+                    colorStart: '#92E82A',
+                    colorEnd: '#C4FF4D',
+                    trackColor: 'rgba(146, 232, 42, 0.18)',
+                  },
+                  {
+                    id: 'protein',
+                    progress: proteinProgress,
+                    colorStart: '#00D9F5',
+                    colorEnd: '#52EEFF',
+                    trackColor: 'rgba(0, 217, 245, 0.18)',
+                  },
+                ]}
+              />
+            </div>
+
+            <div className="fitness-summary-data-col">
+              <div className="summary-day-top">
+                <strong className="summary-day-name">
+                  {selectedDay.dayLabel}健身圆环
+                </strong>
+                <span className={`hero-day-badge ${badgeClass}`} style={{ marginTop: 0 }}>
+                  {dayTypeLabel}
+                </span>
+              </div>
+
+              <div className="summary-stat-row">
+                <span className="summary-stat-label">目标热量</span>
+                <span className="summary-stat-val tabular" style={{ color: '#FF375F' }}>
+                  <AnimatedNumber value={selectedDay.calories} />
+                  <small>/{metrics.tdee} 千卡</small>
+                </span>
+              </div>
+
+              <div className="summary-stat-row">
+                <span className="summary-stat-label">碳水化合物</span>
+                <span className="summary-stat-val tabular" style={{ color: '#92E82A' }}>
+                  <AnimatedNumber value={selectedDay.carbsG} />
+                  <small> 克 ({selectedDay.carbPerKg}g/kg)</small>
+                </span>
+              </div>
+
+              <div className="summary-stat-row">
+                <span className="summary-stat-label">蛋白 / 脂肪</span>
+                <span className="summary-stat-val tabular" style={{ color: '#00D9F5' }}>
+                  <AnimatedNumber value={selectedDay.proteinG} />g
+                  <small style={{ color: '#FF9F0A' }}> / {selectedDay.fatG}g 脂</small>
+                </span>
+              </div>
+
+              <div className="summary-sub-training">
+                {selectedDay.trainingLabel} | {deltaText}
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Apple Fitness 同款 2×2 极简指标微柱图网格 */}
+      <div className="apple-metric-grid">
+        <div className="apple-metric-tile">
+          <div className="apple-metric-head">
+            <span className="apple-metric-title">
+              <Flame size={14} color="#BF5AF2" weight="fill" /> 基础代谢
+            </span>
+            <SmartPopover
+              label="基础代谢率 BMR"
+              content="采用 Mifflin-St Jeor 公式或 Apple Health 静息能量校准，代表每日静息最低消耗。"
+            />
+          </div>
+          <div className="apple-metric-sub">BMR 静息</div>
+          <div className="apple-metric-num tabular" style={{ color: '#BF5AF2' }}>
+            <AnimatedNumber value={metrics.bmr} />
+            <span>千卡</span>
+          </div>
+          <MiniSparkBars values={bmrBars} color="#BF5AF2" />
+        </div>
+
+        <div className="apple-metric-tile">
+          <div className="apple-metric-head">
+            <span className="apple-metric-title">
+              <Lightning size={14} color="#00D9F5" weight="fill" /> 每日总消耗
+            </span>
+            <SmartPopover
+              label="TDEE 总消耗"
+              content={
+                metrics.isHealthCalibrated
+                  ? `使用 Apple Health 实测校准 (${metrics.tdee} 千卡)，公式预估 ${metrics.formulaTdee} 千卡。`
+                  : `BMR ${metrics.bmr} + 活动 ${metrics.activityBurn} + 食物热效应 ${metrics.tef} 千卡。`
+              }
+            />
+          </div>
+          <div className="apple-metric-sub">
+            {metrics.isHealthCalibrated ? 'Health 实测' : 'TDEE 预估'}
+          </div>
+          <div className="apple-metric-num tabular" style={{ color: '#00D9F5' }}>
+            <AnimatedNumber value={metrics.tdee} />
+            <span>千卡</span>
+          </div>
+          <MiniSparkBars values={tdeeBars} color="#00D9F5" />
+        </div>
+
+        <div className="apple-metric-tile">
+          <div className="apple-metric-head">
+            <span className="apple-metric-title">
+              <TrendDown size={14} color="#92E82A" weight="fill" /> 周均减脂
+            </span>
+          </div>
+          <div className="apple-metric-sub">
+            日均{summary.avgDeltaVsTdee >= 0 ? `缺口 ${summary.avgDeltaVsTdee}` : `盈余 +${Math.abs(summary.avgDeltaVsTdee)}`} 千卡
+          </div>
+          <div className="apple-metric-num tabular" style={{ color: '#92E82A' }}>
+            {weeklyChangeText}
+            <span>/周</span>
+          </div>
+          <MiniSparkBars values={weekBars} color="#92E82A" />
+        </div>
+
+        <div className="apple-metric-tile">
+          <div className="apple-metric-head">
+            <span className="apple-metric-title">
+              <Drop size={14} color="#FF9F0A" weight="fill" /> 饮水与供能比
+            </span>
+          </div>
+          <div className="apple-metric-sub tabular">
+            碳{carbPct}% 蛋{proteinPct}% 脂{fatPct}%
+          </div>
+          <div className="apple-metric-num tabular" style={{ color: '#FF9F0A' }}>
+            <AnimatedNumber value={selectedDay.waterRecommendedMl / 1000} decimals={1} />
+            <span>升/天</span>
+          </div>
+          <MiniSparkBars values={waterBars} color="#FF9F0A" />
+        </div>
+      </div>
+
+      {/* Apple Health 精简同步状态条 */}
       <div className="health-strip">
         {healthSnapshot ? (
           <>
             <div className="health-strip-left">
               <span className="health-badge">
                 <Heart size={13} color="#FA114F" weight="fill" />
-                Apple Health 已同步
+                Health 已同步
               </span>
               <span className="health-strip-metrics tabular">
                 {healthSnapshot.steps !== undefined && (
@@ -286,14 +420,10 @@ export function HeroOverview({
                   </span>
                 )}
                 {healthSnapshot.activeEnergyKcal !== undefined && (
-                  <span>活动 {healthSnapshot.activeEnergyKcal} kcal</span>
-                )}
-                {healthSnapshot.weightKg !== undefined && (
-                  <span>体重 {healthSnapshot.weightKg} kg</span>
+                  <span>活动 {healthSnapshot.activeEnergyKcal} 千卡</span>
                 )}
                 <span style={{ color: 'var(--text-secondary)' }}>
-                  实测 {metrics.isHealthCalibrated ? metrics.tdee : '待启用'} vs 公式{' '}
-                  {metrics.formulaTdee} kcal
+                  实测 {metrics.isHealthCalibrated ? metrics.tdee : '未启用'} vs 公式 {metrics.formulaTdee}
                 </span>
               </span>
             </div>
@@ -306,11 +436,11 @@ export function HeroOverview({
                   className={`health-switch-btn ${useHealthTdee ? 'active' : ''}`}
                   onClick={() => onToggleUseHealthTdee(!useHealthTdee)}
                 >
-                  {useHealthTdee ? '实测消耗校准中' : '切换为实测消耗'}
+                  {useHealthTdee ? '实测校准中' : '启用实测'}
                 </button>
               )}
               <button type="button" className="btn-ghost-pill" onClick={onOpenHealthModal}>
-                管理同步
+                管理
               </button>
             </div>
           </>
@@ -318,105 +448,18 @@ export function HeroOverview({
           <>
             <div className="health-strip-left">
               <span className="health-badge muted">
-                <Heart size={13} color="#FA114F" weight="duotone" />
+                <Heart size={13} color="#FA114F" weight="fill" />
                 Apple Health
               </span>
               <span className="health-strip-metrics">
-                通过 iPhone 快捷指令一键同步体重、今日步数与 Apple Watch 真实消耗
+                用快捷指令同步 iPhone 体重、步数与实测消耗
               </span>
             </div>
             <button type="button" className="btn-ghost-pill" onClick={onOpenHealthModal}>
-              配置健康同步
+              配置同步
             </button>
           </>
         )}
-      </div>
-
-      {/* 当日三大宏观营养素卡片 (#17 动态数字 + #18 动态进度) */}
-      <div className="macro-grid">
-        <div className="macro-card">
-          <div className="macro-head">
-            <span style={{ color: 'var(--ring-carb)' }}>碳水化合物 (Carbs)</span>
-            <span className="tabular" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-              {selectedDay.carbPerKg} g/kg
-            </span>
-          </div>
-          <div className="macro-grams tabular">
-            <AnimatedNumber value={selectedDay.carbsG} />
-            <span className="kpi-unit">g</span>
-          </div>
-          <div className="macro-meta tabular">
-            <span>{selectedDay.carbCalories} kcal (4 kcal/g)</span>
-            <span>供能占 {carbPct}%</span>
-          </div>
-          <div className="macro-bar-track">
-            <motion.div
-              className="macro-bar-fill"
-              initial={false}
-              animate={{ width: `${Math.min(100, carbPct)}%` }}
-              transition={{ type: 'spring', stiffness: 280, damping: 30 }}
-              style={{
-                background: 'linear-gradient(90deg, #92E82A, #C4FF4D)',
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="macro-card">
-          <div className="macro-head">
-            <span style={{ color: 'var(--ring-protein)' }}>蛋白质 (Protein)</span>
-            <span className="tabular" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-              {selectedDay.proteinPerKg} g/kg
-            </span>
-          </div>
-          <div className="macro-grams tabular">
-            <AnimatedNumber value={selectedDay.proteinG} />
-            <span className="kpi-unit">g</span>
-          </div>
-          <div className="macro-meta tabular">
-            <span>{selectedDay.proteinCalories} kcal (4 kcal/g)</span>
-            <span>供能占 {proteinPct}%</span>
-          </div>
-          <div className="macro-bar-track">
-            <motion.div
-              className="macro-bar-fill"
-              initial={false}
-              animate={{ width: `${Math.min(100, proteinPct)}%` }}
-              transition={{ type: 'spring', stiffness: 280, damping: 30 }}
-              style={{
-                background: 'linear-gradient(90deg, #00D9F5, #52EEFF)',
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="macro-card">
-          <div className="macro-head">
-            <span style={{ color: 'var(--ring-fat)' }}>优质脂肪 (Fat)</span>
-            <span className="tabular" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-              {selectedDay.fatPerKg} g/kg
-            </span>
-          </div>
-          <div className="macro-grams tabular">
-            <AnimatedNumber value={selectedDay.fatG} />
-            <span className="kpi-unit">g</span>
-          </div>
-          <div className="macro-meta tabular">
-            <span>{selectedDay.fatCalories} kcal (9 kcal/g)</span>
-            <span>供能占 {fatPct}%</span>
-          </div>
-          <div className="macro-bar-track">
-            <motion.div
-              className="macro-bar-fill"
-              initial={false}
-              animate={{ width: `${Math.min(100, fatPct)}%` }}
-              transition={{ type: 'spring', stiffness: 280, damping: 30 }}
-              style={{
-                background: 'linear-gradient(90deg, #FF9F0A, #FFC247)',
-              }}
-            />
-          </div>
-        </div>
       </div>
     </SpotlightCard>
   )

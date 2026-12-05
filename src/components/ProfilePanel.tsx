@@ -16,6 +16,7 @@ import {
   SmartPopover,
   SpotlightCard,
 } from './interactions/MotionPrimitives'
+import { RulerSlider } from './interactions/RulerSlider'
 
 interface ProfilePanelProps {
   profile: UserProfile
@@ -45,11 +46,11 @@ export function ProfilePanel({ profile, metrics, onChange }: ProfilePanelProps) 
             <User size={18} color="#00D9F5" weight="duotone" />
             身体参数与策略
           </h2>
-          <p className="card-subtitle">实时联动 BMR、TDEE 与 7 天碳水分配</p>
+          <p className="card-subtitle">左右拨动精密刻度尺即可实时校准数据</p>
         </div>
       </div>
 
-      {/* 性别 (#3 动态分段选择器) */}
+      {/* 性别 */}
       <div className="control-group">
         <div className="control-label-row">
           <span>生理性别</span>
@@ -69,104 +70,58 @@ export function ProfilePanel({ profile, metrics, onChange }: ProfilePanelProps) 
         />
       </div>
 
-      {/* 体重 */}
+      {/* 体重 - 精密刻度标尺 */}
       <div className="control-group">
-        <div className="control-label-row">
-          <span>当前体重</span>
-          <label className="control-value-input">
-            <input
-              type="number"
-              min={35}
-              max={160}
-              step={0.5}
-              value={profile.weightKg}
-              onChange={(e) => {
-                const v = Number(e.target.value)
-                if (!Number.isNaN(v)) update('weightKg', Math.min(160, Math.max(35, v)))
-              }}
-            />
-            <span>kg</span>
-          </label>
-        </div>
-        <input
-          type="range"
-          className="apple-slider"
-          aria-label="当前体重"
+        <RulerSlider
+          label="当前体重"
+          value={profile.weightKg}
           min={35}
           max={150}
           step={0.5}
-          value={profile.weightKg}
-          onChange={(e) => update('weightKg', Number(e.target.value))}
+          majorStep={5}
+          unit="kg"
+          accentColor="#FA114F"
+          onChange={(v) => update('weightKg', v)}
         />
       </div>
 
-      {/* 身高 */}
+      {/* 身高 - 精密刻度标尺 */}
       <div className="control-group">
-        <div className="control-label-row">
-          <span>身高</span>
-          <label className="control-value-input">
-            <input
-              type="number"
-              min={140}
-              max={215}
-              value={profile.heightCm}
-              onChange={(e) => {
-                const v = Number(e.target.value)
-                if (!Number.isNaN(v)) update('heightCm', Math.min(215, Math.max(140, v)))
-              }}
-            />
-            <span>cm</span>
-          </label>
-        </div>
-        <input
-          type="range"
-          className="apple-slider"
-          aria-label="身高"
+        <RulerSlider
+          label="身高"
+          value={profile.heightCm}
           min={140}
           max={210}
           step={1}
-          value={profile.heightCm}
-          onChange={(e) => update('heightCm', Number(e.target.value))}
+          majorStep={5}
+          unit="cm"
+          accentColor="#00D9F5"
+          onChange={(v) => update('heightCm', v)}
         />
       </div>
 
-      {/* 年龄 */}
+      {/* 年龄 - 精密刻度标尺 */}
       <div className="control-group">
-        <div className="control-label-row">
-          <span>年龄（联动心率区间）</span>
-          <label className="control-value-input">
-            <input
-              type="number"
-              min={16}
-              max={75}
-              value={profile.age}
-              onChange={(e) => {
-                const v = Number(e.target.value)
-                if (!Number.isNaN(v)) update('age', Math.min(75, Math.max(16, v)))
-              }}
-            />
-            <span>岁</span>
-          </label>
-        </div>
-        <input
-          type="range"
-          className="apple-slider"
-          aria-label="年龄"
+        <RulerSlider
+          label="年龄（联动心率区间）"
+          value={profile.age}
           min={16}
           max={75}
           step={1}
-          value={profile.age}
-          onChange={(e) => update('age', Number(e.target.value))}
+          majorStep={5}
+          unit="岁"
+          accentColor="#92E82A"
+          onChange={(v) => update('age', v)}
         />
 
-        {/* BMI 状态条 (#12 智能定位浮层) */}
+        {/* BMI 状态条 */}
         <div className="bmi-pill-bar">
           <div className="bmi-top">
             <span style={{ color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               当前 BMI 指数
               <SmartPopover
                 label="BMI 参考范围"
-                content="中国成人参考标准：偏瘦 <18.5，标准 18.5~23.9，超重 24.0~27.9，肥胖 >=28.0。力量训练肌肉量高者可结合体脂率判断。"
+                content="中国成人参考标准：偏瘦 <18.5，标准 18.5~23.9，超重 24.0~27.9，肥胖 >=28.0。"
               />
             </span>
             <span className="tabular" style={{ fontWeight: 700 }}>

@@ -488,14 +488,18 @@ export function App() {
   const dockItems: Array<{
     id: MobileTab
     label: string
+    title: string
     icon: typeof Flame
     color: string
   }> = [
-    { id: 'today', label: '今日环', icon: Flame, color: '#FA114F' },
-    { id: 'schedule', label: '碳循环', icon: CalendarBlank, color: '#92E82A' },
-    { id: 'meals', label: '饮食', icon: ForkKnife, color: '#FF9F0A' },
-    { id: 'profile', label: '参数', icon: Sliders, color: '#00D9F5' },
+    { id: 'today', label: '摘要', title: '摘要', icon: Flame, color: '#92E82A' },
+    { id: 'schedule', label: '碳循环', title: '碳循环排期', icon: CalendarBlank, color: '#00D9F5' },
+    { id: 'meals', label: '饮食', title: '四餐食谱', icon: ForkKnife, color: '#FF9F0A' },
+    { id: 'profile', label: '参数', title: '身体参数', icon: Sliders, color: '#FA114F' },
   ]
+
+  const currentMobileTitle =
+    dockItems.find((d) => d.id === mobileTab)?.title ?? '摘要'
 
   const renderSkeletonBlock = () => (
     <div className="skeleton-stack" aria-busy="true" aria-label="正在重算碳循环">
@@ -509,140 +513,150 @@ export function App() {
       {/* 固定微粒胶片噪点层（不挂在滚动容器上） */}
       <div className="noise-overlay" aria-hidden="true" />
 
-      {/* #4 悬浮玻璃岛导航 */}
-      <header className="floating-nav-wrap">
-        <nav className="floating-island" aria-label="主导航栏">
-          <div className="brand">
-            <div className="brand-mark" aria-hidden="true">
-              <Sparkle size={18} color="#92E82A" weight="fill" />
-            </div>
-            <div>
-              <h1 className="brand-title">碳循环代谢舱</h1>
-              <p className="brand-sub">凯圣王碳循环与代谢营养工作台</p>
-            </div>
-          </div>
+      {/* 桌面端悬浮玻璃岛导航 / 移动端极简单行 iOS 顶栏（绝不遮挡正文） */}
+      {isMobileViewport ? (
+        <header className="mobile-ios-header">
+          <div className="mobile-ios-bar">
+            <button
+              type="button"
+              className="mobile-mode-pill"
+              onClick={() =>
+                handleMethodSwitch(
+                  profile.method === 'kaishengwang' ? 'tanchengyi' : 'kaishengwang'
+                )
+              }
+              title="点按切换凯圣王或谭成义模式"
+            >
+              {profile.method === 'kaishengwang' ? '凯圣王' : '谭成义'}
+            </button>
 
-          <div className="topbar-actions">
-            {/* #3 动态分段选择器 */}
-            <AnimatedSegmentedControl
-              layoutGroupId="method-seg"
-              value={profile.method}
-              onChange={handleMethodSwitch}
-              options={[
-                { value: 'kaishengwang', label: '凯圣王标准' },
-                { value: 'tanchengyi', label: '谭成义极速' },
-              ]}
-            />
+            <h1 className="mobile-ios-title">{currentMobileTitle}</h1>
 
-            {/* #10 展开式工具栏 */}
-            <div className="expand-toolbar-wrap">
+            <div className="mobile-ios-right">
               <button
                 type="button"
-                className={`btn-ghost-pill ${toolbarOpen ? 'is-active' : ''}`}
-                onClick={() => setToolbarOpen((v) => !v)}
-                aria-expanded={toolbarOpen}
+                className="mobile-icon-circle"
+                onClick={() => setHealthModalOpen(true)}
+                aria-label="Apple Health 同步"
               >
-                <Toolbox size={15} />
-                <span>工具</span>
+                <Heart size={16} color="#FA114F" weight="fill" />
               </button>
-
-              <AnimatePresence>
-                {toolbarOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, width: 0, x: -8 }}
-                    animate={{ opacity: 1, width: 'auto', x: 0 }}
-                    exit={{ opacity: 0, width: 0, x: -8 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    className="expand-toolbar-tray"
-                  >
-                    <button
-                      type="button"
-                      className="btn-ghost-pill"
-                      onClick={() => {
-                        setCommandOpen(true)
-                        setToolbarOpen(false)
-                      }}
-                      title="快捷键 Cmd+K / Ctrl+K"
-                    >
-                      <Command size={14} />
-                      <span>命令</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost-pill"
-                      onClick={() => {
-                        setHealthModalOpen(true)
-                        setToolbarOpen(false)
-                      }}
-                    >
-                      <Heart size={14} color="#FA114F" weight="fill" />
-                      <span>健康同步</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost-pill"
-                      onClick={() => {
-                        setIosGuideOpen(true)
-                        setToolbarOpen(false)
-                      }}
-                    >
-                      <DeviceMobile size={14} color="#00D9F5" />
-                      <span>iPhone 打开</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost-pill"
-                      onClick={() => {
-                        setFormulaOpen(true)
-                        setToolbarOpen(false)
-                      }}
-                    >
-                      <BookOpen size={14} />
-                      <span>公式参考</span>
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <button
+                type="button"
+                className="mobile-icon-circle"
+                onClick={() => setCommandOpen(true)}
+                aria-label="快捷指令与菜单"
+              >
+                <Command size={16} color="#F5F5F7" />
+              </button>
+            </div>
+          </div>
+        </header>
+      ) : (
+        <header className="floating-nav-wrap">
+          <nav className="floating-island" aria-label="主导航栏">
+            <div className="brand">
+              <div className="brand-mark" aria-hidden="true">
+                <Sparkle size={18} color="#92E82A" weight="fill" />
+              </div>
+              <div>
+                <h1 className="brand-title">碳循环代谢舱</h1>
+                <p className="brand-sub">凯圣王碳循环与代谢营养工作台</p>
+              </div>
             </div>
 
-            <button
-              type="button"
-              className="btn-ghost-pill mobile-quick-btn"
-              onClick={() => setCommandOpen(true)}
-              aria-label="打开命令面板"
-            >
-              <Command size={16} />
-            </button>
+            <div className="topbar-actions">
+              <AnimatedSegmentedControl
+                layoutGroupId="method-seg"
+                value={profile.method}
+                onChange={handleMethodSwitch}
+                options={[
+                  { value: 'kaishengwang', label: '凯圣王标准' },
+                  { value: 'tanchengyi', label: '谭成义极速' },
+                ]}
+              />
 
-            <button
-              type="button"
-              className="btn-ghost-pill mobile-quick-btn"
-              onClick={() => setHealthModalOpen(true)}
-              aria-label="Apple Health 同步"
-            >
-              <Heart size={16} color="#FA114F" weight="fill" />
-            </button>
+              <div className="expand-toolbar-wrap">
+                <button
+                  type="button"
+                  className={`btn-ghost-pill ${toolbarOpen ? 'is-active' : ''}`}
+                  onClick={() => setToolbarOpen((v) => !v)}
+                  aria-expanded={toolbarOpen}
+                >
+                  <Toolbox size={15} />
+                  <span>工具</span>
+                </button>
 
-            <button
-              type="button"
-              className="btn-ghost-pill mobile-quick-btn"
-              onClick={() => setIosGuideOpen(true)}
-              aria-label="iPhone 打开指南"
-            >
-              <DeviceMobile size={16} color="#00D9F5" />
-            </button>
+                <AnimatePresence>
+                  {toolbarOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, width: 0, x: -8 }}
+                      animate={{ opacity: 1, width: 'auto', x: 0 }}
+                      exit={{ opacity: 0, width: 0, x: -8 }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                      className="expand-toolbar-tray"
+                    >
+                      <button
+                        type="button"
+                        className="btn-ghost-pill"
+                        onClick={() => {
+                          setCommandOpen(true)
+                          setToolbarOpen(false)
+                        }}
+                        title="快捷键 Cmd+K / Ctrl+K"
+                      >
+                        <Command size={14} />
+                        <span>命令</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost-pill"
+                        onClick={() => {
+                          setHealthModalOpen(true)
+                          setToolbarOpen(false)
+                        }}
+                      >
+                        <Heart size={14} color="#FA114F" weight="fill" />
+                        <span>健康同步</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost-pill"
+                        onClick={() => {
+                          setIosGuideOpen(true)
+                          setToolbarOpen(false)
+                        }}
+                      >
+                        <DeviceMobile size={14} color="#00D9F5" />
+                        <span>iPhone 打开</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost-pill"
+                        onClick={() => {
+                          setFormulaOpen(true)
+                          setToolbarOpen(false)
+                        }}
+                      >
+                        <BookOpen size={14} />
+                        <span>公式参考</span>
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
 
-            {/* #1 磁吸 Button-in-Button 主按钮 */}
-            <MagneticButton
-              variant="primary"
-              onClick={handleCopySummary}
-              trailingIcon={<ArrowRight size={13} weight="bold" />}
-            >
-              导出计划
-            </MagneticButton>
-          </div>
-        </nav>
-      </header>
+              <MagneticButton
+                variant="primary"
+                onClick={handleCopySummary}
+                trailingIcon={<ArrowRight size={13} weight="bold" />}
+              >
+                导出计划
+              </MagneticButton>
+            </div>
+          </nav>
+        </header>
+      )}
 
       {/* 主体区域 */}
       {isMobileViewport ? (
@@ -670,6 +684,9 @@ export function App() {
                   <>
                     <HeroOverview
                       metrics={result.metrics}
+                      days={result.days}
+                      selectedDayIndex={selectedDayIndex}
+                      onSelectDay={setSelectedDayIndex}
                       selectedDay={selectedDay}
                       summary={result.summary}
                       method={profile.method}
@@ -808,6 +825,9 @@ export function App() {
               <>
                 <HeroOverview
                   metrics={result.metrics}
+                  days={result.days}
+                  selectedDayIndex={selectedDayIndex}
+                  onSelectDay={setSelectedDayIndex}
                   selectedDay={selectedDay}
                   summary={result.summary}
                   method={profile.method}
@@ -860,40 +880,42 @@ export function App() {
         </main>
       )}
 
-      {/* #2 iOS 底部浮动放大式 Dock（仅移动端显示） */}
+      {/* #2 iOS 液态玻璃浮动胶囊 Dock（仅移动端显示） */}
       {isMobileViewport && (
-        <nav className="ios-bottom-dock" aria-label="移动端视图切换">
-          {dockItems.map((item) => {
-            const Icon = item.icon
-            const active = mobileTab === item.id
-            return (
-              <motion.button
-                key={item.id}
-                type="button"
-                whileTap={{ scale: 0.9 }}
-                animate={{ scale: active ? 1.06 : 1 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                className={`dock-item ${active ? 'active' : ''}`}
-                onClick={() => setMobileTab(item.id)}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="ios-dock-pill"
-                    className="dock-active-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+        <div className="ios-bottom-dock-wrap">
+          <nav className="ios-bottom-dock" aria-label="移动端视图切换">
+            {dockItems.map((item) => {
+              const Icon = item.icon
+              const active = mobileTab === item.id
+              return (
+                <motion.button
+                  key={item.id}
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  animate={{ scale: active ? 1.05 : 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                  className={`dock-item ${active ? 'active' : ''}`}
+                  onClick={() => setMobileTab(item.id)}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="ios-dock-pill"
+                      className="dock-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  <Icon
+                    size={19}
+                    weight={active ? 'fill' : 'regular'}
+                    color={active ? item.color : '#98989D'}
+                    style={{ position: 'relative', zIndex: 1 }}
                   />
-                )}
-                <Icon
-                  size={20}
-                  weight={active ? 'fill' : 'regular'}
-                  color={active ? item.color : '#98989D'}
-                  style={{ position: 'relative', zIndex: 1 }}
-                />
-                <span className="dock-label">{item.label}</span>
-              </motion.button>
-            )
-          })}
-        </nav>
+                  <span className="dock-label">{item.label}</span>
+                </motion.button>
+              )
+            })}
+          </nav>
+        </div>
       )}
 
       <CommandPalette

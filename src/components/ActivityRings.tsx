@@ -12,21 +12,23 @@ interface ActivityRingsProps {
   size?: number
   strokeWidth?: number
   gap?: number
+  showStartArrow?: boolean
   rings: [RingLayer, RingLayer, RingLayer]
 }
 
 /**
- * Apple Watch 风格同心圆环组件（SVG 渐变 + 圆角端点 + 平滑 stroke-dashoffset 动画）
- * 架构参考自 GitHub 开源项目 5180118/activity-rings 与 iamadhitya1/react-macro-rings
+ * Apple Watch 风格同心圆环组件（SVG 渐变 + 圆角端点 + 起点方向箭头 + 平滑过渡）
  */
 export function ActivityRings({
   size = 240,
   strokeWidth = 20,
   gap = 5,
+  showStartArrow = false,
   rings,
 }: ActivityRingsProps) {
   const uid = useId().replace(/:/g, '')
   const center = size / 2
+  const outerRadius = center - strokeWidth / 2
 
   return (
     <svg
@@ -59,13 +61,11 @@ export function ActivityRings({
         const radius = center - strokeWidth / 2 - idx * (strokeWidth + gap)
         if (radius <= 2) return null
         const circumference = 2 * Math.PI * radius
-        // 限制单圈视觉上界为 100%，避免负 offset 引起路径回退穿帮
         const clamped = Math.max(0.015, Math.min(1, ring.progress))
         const dashOffset = circumference * (1 - clamped)
 
         return (
           <g key={ring.id} transform={`rotate(-90 ${center} ${center})`}>
-            {/* 暗底轨道 */}
             <circle
               cx={center}
               cy={center}
@@ -74,7 +74,6 @@ export function ActivityRings({
               stroke={ring.trackColor}
               strokeWidth={strokeWidth}
             />
-            {/* 动态发光前景环 */}
             <circle
               cx={center}
               cy={center}
@@ -85,7 +84,7 @@ export function ActivityRings({
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}
-              filter={size >= 120 ? `url(#${uid}-glow)` : undefined}
+              filter={size >= 110 ? `url(#${uid}-glow)` : undefined}
               style={{
                 transition: 'stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1)',
               }}
@@ -93,6 +92,20 @@ export function ActivityRings({
           </g>
         )
       })}
+
+      {/* Apple Watch 外环 12 点钟方向起点微小向右箭头 */}
+      {showStartArrow && outerRadius > 16 && (
+        <g transform={`translate(${center}, ${center - outerRadius})`}>
+          <path
+            d="M -3.5 -2.2 L 1.8 0 L -3.5 2.2 M -0.2 -2.2 L 2.4 0 L -0.2 2.2"
+            fill="none"
+            stroke="#09090B"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      )}
     </svg>
   )
 }

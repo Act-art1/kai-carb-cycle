@@ -2076,33 +2076,41 @@ select:focus-visible,
   cursor: pointer;
 }
 
-/* #2 iOS Bottom Dock */
-.ios-bottom-dock {
+/* #2 iOS 液态玻璃浮动胶囊 Dock */
+.ios-bottom-dock-wrap {
   position: fixed;
-  left: 14px;
-  right: 14px;
+  left: 0;
+  right: 0;
   bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 50;
-  padding: 6px;
-  border-radius: 22px;
-  background: rgba(20, 20, 25, 0.86);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ios-bottom-dock {
+  pointer-events: auto;
+  width: min(350px, calc(100vw - 28px));
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(24, 24, 29, 0.84);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 16px 40px rgba(0, 0, 0, 0.72);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 36px rgba(0, 0, 0, 0.72);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  gap: 2px;
 }
 
 .dock-item {
   position: relative;
   border: none;
   background: transparent;
-  min-height: 48px;
-  border-radius: 16px;
+  min-height: 44px;
+  border-radius: 999px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2119,15 +2127,15 @@ select:focus-visible,
 .dock-active-pill {
   position: absolute;
   inset: 0;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .dock-label {
   position: relative;
   z-index: 1;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
@@ -2163,28 +2171,31 @@ select:focus-visible,
 
 @media (max-width: 820px) {
   .app-shell {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    background: #000000;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
   }
-  .floating-nav-wrap {
-    padding: calc(8px + env(safe-area-inset-top)) 12px 4px;
-  }
-  .floating-island {
-    padding: 10px 12px;
-    border-radius: 18px;
-  }
-  .brand-sub,
-  .expand-toolbar-wrap {
+  .noise-overlay {
     display: none;
   }
-  .mobile-quick-btn {
-    display: inline-flex;
-    padding: 6px 10px;
-  }
   .main-container.mobile-view {
-    padding: 12px;
+    padding: 10px 14px 16px;
+  }
+  /* 移动端取消冗余外层边框，直接展示纯正 iOS 圆角暗黑卡片 */
+  .bezel-shell {
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 22px;
+  }
+  .bezel-spotlight {
+    display: none;
   }
   .bezel-core {
     padding: 16px;
+    border-radius: 22px;
+    background: #161618;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: none;
   }
   .hero-grid {
     grid-template-columns: 1fr;
@@ -2251,6 +2262,499 @@ select:focus-visible,
   }
 }
 
+/* =========================================================
+   iOS 原生单行极简顶栏（绝不遮挡正文）
+   ========================================================= */
+.mobile-ios-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: env(safe-area-inset-top) 14px 0;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mobile-ios-bar {
+  height: 46px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-mode-pill {
+  justify-self: start;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobile-ios-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.mobile-ios-right {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobile-icon-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* =========================================================
+   Hero 顶部 7 天快速切换 + 左右滑动健身摘要卡 + 2×2 微柱图网格
+   ========================================================= */
+.hero-day-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.hero-day-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.hero-day-chip {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.hero-day-chip.active {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.hero-day-chip-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.hero-day-chip-text {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.hero-day-dot {
+  position: relative;
+  z-index: 1;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+.hero-swipe-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-arrow-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.hero-swipe-hint {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.fitness-swipe-stage {
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.fitness-summary-card {
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.fitness-summary-card:active {
+  cursor: grabbing;
+}
+
+.fitness-summary-ring-col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.fitness-summary-data-col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.summary-day-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.summary-day-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.summary-stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.summary-stat-label {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.summary-stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.summary-stat-val small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: 2px;
+}
+
+.summary-sub-training {
+  margin-top: 2px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* 2×2 Apple Fitness 极简微柱图卡片 */
+.apple-metric-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.apple-metric-tile {
+  background: #1c1c1e;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.apple-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.apple-metric-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.apple-metric-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.apple-metric-num {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.apple-metric-num span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: 3px;
+}
+
+.sparkbar-row {
+  margin-top: 10px;
+  height: 28px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: end;
+  gap: 2.5px;
+}
+
+.sparkbar-col {
+  width: 100%;
+  border-radius: 2px;
+  min-height: 3px;
+}
+
+/* =========================================================
+   RulerSlider 精密刻度滚轮标尺
+   ========================================================= */
+.ruler-block {
+  background: var(--surface-card-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 11px 12px 10px;
+}
+
+.ruler-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ruler-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ruler-controls-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ruler-step-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ruler-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.ruler-val-display {
+  border: none;
+  background: transparent;
+  padding: 0 2px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.ruler-unit {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ruler-val-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #0c0c0f;
+  border: 1px solid var(--ring-protein);
+  border-radius: 8px;
+  padding: 2px 7px;
+}
+
+.ruler-val-editor input {
+  width: 54px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+  outline: none;
+}
+
+.ruler-val-editor span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ruler-viewport {
+  position: relative;
+  height: 46px;
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.ruler-center-needle {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 14px;
+  width: 2.5px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.ruler-track {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-start;
+  margin-left: -5.5px;
+  will-change: transform;
+}
+
+.ruler-tick-slot {
+  position: relative;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 7px;
+}
+
+.ruler-tick-line {
+  width: 1.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.ruler-tick-line.minor {
+  height: 9px;
+  opacity: 0.4;
+}
+
+.ruler-tick-line.mid {
+  height: 14px;
+  opacity: 0.7;
+}
+
+.ruler-tick-line.major {
+  height: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  opacity: 1;
+}
+
+.ruler-tick-num {
+  position: absolute;
+  bottom: 3px;
+  font-size: 9.5px;
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 960px) {
+  .apple-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .fitness-summary-card {
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+  .fitness-summary-ring-col svg {
+    width: 118px !important;
+    height: 118px !important;
+  }
+  .summary-stat-val {
+    font-size: 17px;
+  }
+  .hero-swipe-hint {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2262,6 +2766,7 @@ select:focus-visible,
 
 @media (prefers-reduced-transparency: reduce) {
   .floating-island,
+  .mobile-ios-header,
   .ios-bottom-dock,
   .smart-popover-box,
   .context-menu-box,
